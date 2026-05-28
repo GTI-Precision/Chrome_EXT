@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Build Inspection Report</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica, Arial; background: #f4f5f7; color: #111; }
+    header { background: #5b1c8a; color: #fff; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    header .actions { display: flex; gap: 8px; }
+    button.primary { background: #fff; color: #5b1c8a; border: 1px solid #fff; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    button.primary:hover { background: #f0e6f8; }
+    button.secondary { background: transparent; color: #fff; border: 1px solid #fff; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    button.secondary:hover { background: rgba(255,255,255,0.1); }
+    button.generate { background: #1f7a3a; color: #fff; border: 1px solid #1f7a3a; padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    button.generate:hover { background: #29964c; }
+
+    main { padding: 20px; max-width: 1400px; margin: 0 auto; }
+
+    .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; }
+    .card h2 { margin: 0 0 12px; font-size: 14px; font-weight: 700; color: #444; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px; }
+    .form-field { display: flex; flex-direction: column; gap: 3px; }
+    .form-field label { font-size: 11px; color: #666; font-weight: 600; text-transform: uppercase; }
+    .form-field input { padding: 6px 8px; font-size: 13px; border: 1px solid #ccc; border-radius: 4px; }
+
+    #status { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 13px; }
+    #status.loading { background: #fff8d9; color: #7a5b00; border: 1px solid #f1d970; }
+    #status.error   { background: #fde0e0; color: #8b1a1a; border: 1px solid #f59a9a; }
+    #status.ok      { background: #def7e1; color: #1f5a2c; border: 1px solid #91d99e; }
+    #status.hidden  { display: none; }
+
+    table.balloons { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.balloons th { background: #f0f0f0; padding: 8px 6px; text-align: left; font-size: 11px; text-transform: uppercase; color: #555; border-bottom: 2px solid #d0d0d0; position: sticky; top: 0; }
+    table.balloons td { padding: 4px 6px; border-bottom: 1px solid #eee; vertical-align: middle; }
+    table.balloons input[type="text"] { width: 100%; padding: 4px 6px; font-size: 12px; border: 1px solid #ddd; border-radius: 3px; background: #fff; }
+    table.balloons input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+    /* Is-Datum input: uppercase the typed value, but keep the placeholder lowercase
+       so users don't think there's already a value typed in. */
+    table.balloons input.is-datum-input { text-align: center; font-weight: 700; text-transform: uppercase; }
+    table.balloons input.is-datum-input::placeholder { text-transform: none; font-weight: normal; color: #aaa; }
+    table.balloons tr.critical td.flag { background: #fff3cd; color: #8a6d1a; font-weight: 700; text-align: center; font-size: 11px; }
+    table.balloons tr.gdt      td.flag { background: #d6e9ff; color: #1a4b8a; font-weight: 700; text-align: center; font-size: 11px; }
+    table.balloons td.balloon-num { font-weight: 700; text-align: center; width: 60px; background: #fafafa; }
+    table.balloons td.checkbox-cell { text-align: center; width: 36px; }
+    table.balloons td.flag { width: 60px; text-align: center; font-size: 11px; }
+    table.balloons tr.included td { background: #f8fff9; }
+
+    .table-toolbar { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; font-size: 13px; }
+    .table-toolbar button { background: #f0f0f0; border: 1px solid #ccc; color: #222; padding: 4px 10px; font-size: 12px; border-radius: 4px; cursor: pointer; }
+    .table-toolbar button:hover { background: #e0e0e0; }
+    .table-toolbar .count { margin-left: auto; color: #666; font-size: 12px; }
+
+    .scroll-wrap { max-height: 60vh; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 4px; }
+
+    .footer-actions { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: #fff; border-top: 1px solid #e0e0e0; position: sticky; bottom: 0; }
+    .footer-actions .left { color: #666; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📋 Build Inspection Report</h1>
+    <div class="actions">
+      <button class="secondary" id="export-template-btn" title="Save this part's template to a JSON file (e.g. on a network drive for backup or sharing)">⬇ Export Template</button>
+      <button class="secondary" id="import-template-btn" title="Load a template JSON file (useful for restoring a backup or applying a coworker's template)">⬆ Import Template</button>
+      <button class="secondary" id="view-drawing-btn">📄 View Drawing</button>
+      <button class="primary" id="reload-btn">↻ Re-read PDF</button>
+    </div>
+  </header>
+
+  <!-- Hidden file input used by the Import button -->
+  <input type="file" id="import-file-input" accept=".json,application/json" style="display:none;">
+
+  <main>
+    <div id="status" class="loading">Loading PDF…</div>
+
+    <div class="card">
+      <h2>Part &amp; Order Info</h2>
+      <div class="form-grid">
+        <div class="form-field"><label>Part Number</label><input id="f-partNum" type="text"></div>
+        <div class="form-field"><label>Part Rev</label><input id="f-partRev" type="text"></div>
+        <div class="form-field"><label>Part Name</label><input id="f-partName" type="text"></div>
+        <div class="form-field"><label>Work Order / Trace #</label><input id="f-workOrder" type="text"></div>
+        <div class="form-field"><label>Customer</label><input id="f-customer" type="text"></div>
+        <div class="form-field"><label>Cust. PO #</label><input id="f-custPO" type="text"></div>
+        <div class="form-field"><label>Total Quantity</label><input id="f-qty" type="number" min="1" value="1"></div>
+        <div class="form-field"><label>Sample Size (inspected)</label><input id="f-sampleSize" type="number" min="1" value="1"></div>
+        <div class="form-field"><label>LOT ID</label><input id="f-lotId" type="text" placeholder="Optional"></div>
+        <div class="form-field"><label>Inspector</label><input id="f-inspector" type="text"></div>
+        <div class="form-field"><label>Units</label><input id="f-units" type="text" value="Metric"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Dimensions Extracted From Drawing</h2>
+      <div class="table-toolbar">
+        <button id="select-all">Select All</button>
+        <button id="select-none">Select None</button>
+        <button id="select-critical">Select Tight Tolerance Only</button>
+        <button id="add-row">+ Add Row</button>
+        <span class="count" id="count-label">0 of 0 selected</span>
+      </div>
+      <div class="scroll-wrap">
+        <table class="balloons">
+          <thead>
+            <tr>
+              <th style="width:36px;">✓</th>
+              <th style="width:60px;">Balloon</th>
+              <th>Dimension</th>
+              <th style="width:90px;">Upper Tol</th>
+              <th style="width:90px;">Lower Tol</th>
+              <th style="width:150px;">GD&amp;T</th>
+              <th style="width:70px;" title="If this dimension establishes a datum (e.g. 'this surface IS datum B'), enter the datum letter here.">Is Datum</th>
+              <th style="width:120px;" title="Which datums this feature is checked against (the datum references inside the GD&amp;T feature control frame).">Datum Refs</th>
+              <th style="width:90px;">Zone</th>
+              <th style="width:90px;">Gauge</th>
+              <th style="width:60px;">Flag</th>
+              <th style="width:60px;" title="GO / NO GO Gage">G/NG</th>
+              <th style="width:64px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="balloon-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div class="footer-actions">
+    <span class="left">Review the data above, edit anything wrong, then click Generate. <strong>Tip:</strong> use <kbd>View Drawing</kbd> to open the PDF in a separate tab and snap them side-by-side.</span>
+    <button class="generate" id="generate-btn">Generate Reports ▶</button>
+  </div>
+
+  <script src="vendor/pdf.min.js"></script>
+  <script src="builder.js"></script>
+</body>
+</html>

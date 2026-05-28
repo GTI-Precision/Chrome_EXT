@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Inspection Reports</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #111; background: #f0f0f0; }
+
+    /* Screen-only toolbar */
+    .toolbar { background: #5b1c8a; color: #fff; padding: 10px 20px; display: flex; gap: 10px; align-items: center; }
+    .toolbar h1 { margin: 0; font-size: 16px; flex: 1; }
+    .toolbar button { background: #fff; color: #5b1c8a; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .toolbar button:hover { background: #f0e6f8; }
+
+    .page-wrap { padding: 20px; max-width: 1100px; margin: 0 auto; }
+    .page { background: #fff; padding: 0.5in; margin: 0 auto 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.15); page-break-after: always; }
+    .page.landscape { max-width: 1400px; width: 100%; }
+    .page:last-child { page-break-after: auto; }
+
+    /* Report header (shared) */
+    .rpt-header { border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 12px; }
+    .rpt-header .company-line { font-size: 9pt; color: #444; text-align: right; }
+    .rpt-header .title { font-size: 16pt; font-weight: 700; margin-top: 4px; }
+    .rpt-header .title-sub { font-size: 10pt; color: #555; }
+
+    /* Info grid */
+    .info-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 14px; margin-bottom: 12px; font-size: 10pt; }
+    .info-grid .info-field { display: flex; flex-direction: column; gap: 1px; }
+    .info-grid .info-field .lbl { font-size: 8pt; color: #666; font-weight: 700; text-transform: uppercase; }
+    .info-grid .info-field .val { font-size: 11pt; font-weight: 600; border-bottom: 1px solid #aaa; padding-bottom: 2px; min-height: 14pt; }
+
+    /* QC13 table */
+    table.qc13 { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-top: 8px; }
+    table.qc13 th { background: #333; color: #fff; padding: 5px 6px; text-align: left; font-size: 9pt; font-weight: 700; }
+    table.qc13 td { border: 1px solid #999; padding: 5px 6px; vertical-align: middle; min-height: 18pt; }
+    table.qc13 td.balloon-col { font-weight: 700; text-align: center; background: #f7f7f7; }
+    table.qc13 td.flag-col { font-weight: 700; text-align: center; font-size: 8pt; }
+    table.qc13 tr.critical td.flag-col { background: #fff3cd; color: #8a6d1a; }
+    table.qc13 tr.gdt      td.flag-col { background: #d6e9ff; color: #1a4b8a; }
+
+    /* Dimension matrix table */
+    table.matrix { width: 100%; border-collapse: collapse; font-size: 8pt; margin-top: 8px; }
+    table.matrix th, table.matrix td { border: 1px solid #999; padding: 3px 4px; text-align: center; min-width: 40px; }
+    table.matrix th { background: #333; color: #fff; font-size: 8pt; font-weight: 700; }
+    table.matrix th.lbl, table.matrix td.lbl { background: #f0f0f0; text-align: left; font-weight: 700; min-width: 80px; color: #000; }
+    table.matrix tr.summary td { background: #fafafa; font-weight: 600; }
+    table.matrix td.empty { min-height: 16pt; }
+    table.matrix td.flag-CRIT { background: #fff3cd; }
+    table.matrix td.flag-GDT { background: #d6e9ff; }
+
+    /* Bottom-of-matrix stats rows */
+    table.matrix tr.stat-low  td,
+    table.matrix tr.stat-high td,
+    table.matrix tr.stat-avg  td { background: #f0e6f8; font-weight: 700; color: #3a0e57; font-size: 9pt; }
+    table.matrix tr.stat-low  td.lbl,
+    table.matrix tr.stat-high td.lbl,
+    table.matrix tr.stat-avg  td.lbl { background: #5b1c8a; color: #fff; }
+
+    /* QC13 accept/reject cells */
+    .qc13 td.accept-cell-pass { background: #d4edda; }
+    .qc13 td.accept-cell-fail { background: #f8d7da; cursor: help; }
+    .qc13 .accept-pass { color: #1f7a3a; font-size: 16pt; font-weight: 900; }
+    .qc13 .accept-fail { color: #b00020; font-size: 16pt; font-weight: 900; }
+    .qc13 td.qc13-low, .qc13 td.qc13-high { font-weight: 700; text-align: center; }
+
+    /* Editable measurement cells */
+    table.matrix td.meas-cell { padding: 0; }
+    table.matrix td.meas-cell input.meas-input {
+      width: 100%; height: 100%; min-height: 20pt;
+      border: none; padding: 3px 4px; font-size: 9pt;
+      text-align: center; background: transparent;
+      box-sizing: border-box; font-family: inherit;
+    }
+    table.matrix td.meas-cell input.meas-input:focus {
+      outline: 2px solid #5b1c8a; outline-offset: -2px; background: #fff;
+    }
+    /* GO / NO GO dropdown styling */
+    table.matrix td.gng-cell select.gng-select {
+      width: 100%; height: 100%; min-height: 20pt;
+      border: none; padding: 2px 4px; font-size: 9pt;
+      text-align: center; background: transparent;
+      box-sizing: border-box; font-family: inherit;
+      cursor: pointer;
+    }
+    table.matrix td.gng-cell select.gng-select:focus {
+      outline: 2px solid #5b1c8a; outline-offset: -2px; background: #fff;
+    }
+    table.matrix td.pass { background: #d4edda !important; }
+    table.matrix td.pass input.meas-input,
+    table.matrix td.pass select.gng-select { font-weight: 700; color: #155724; }
+    table.matrix td.fail { background: #f8d7da !important; }
+    table.matrix td.fail input.meas-input,
+    table.matrix td.fail select.gng-select { font-weight: 700; color: #721c24; }
+
+    /* Matrix toolbar (save indicator + clear button) */
+    .matrix-toolbar { display: flex; justify-content: space-between; align-items: center;
+      margin: 10px 0 6px; padding: 8px 12px; background: #f0e6f8; border-radius: 4px; font-size: 12px; }
+    .matrix-toolbar .save-indicator { color: #5b1c8a; font-weight: 600; }
+    .matrix-toolbar .clear-btn { background: #fff; border: 1px solid #c44; color: #c44;
+      padding: 5px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; }
+    .matrix-toolbar .clear-btn:hover { background: #fde0e0; }
+
+    .signature-row { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 30px; font-size: 9pt; }
+    .signature-row .sig-block .lbl { font-size: 8pt; color: #666; font-weight: 700; text-transform: uppercase; }
+    .signature-row .sig-block .line { border-bottom: 1px solid #000; height: 22pt; }
+
+    .footer-doc { text-align: center; font-size: 7pt; color: #888; margin-top: 12px; }
+
+    /* Snapshot page */
+    .snapshot-wrap { width: 100%; display: flex; justify-content: center; align-items: center;
+      margin-top: 12px; }
+    .snapshot-img { max-width: 100%; max-height: 8.5in; object-fit: contain;
+      border: 1px solid #999; background: #fff; }
+    .page.landscape .snapshot-img { max-height: 7in; }
+
+    @media print {
+      body, html { background: #fff; }
+      .toolbar, .no-print { display: none !important; }
+      .page-wrap { padding: 0; }
+      .page { box-shadow: none; margin: 0; padding: 0.5in; }
+      @page         { size: letter portrait;  margin: 0; }
+      @page matrix  { size: letter landscape; margin: 0; }
+      .page.landscape { page: matrix; }
+
+      /* Strip input chrome so the typed value prints as plain text */
+      table.matrix td.meas-cell input.meas-input,
+      table.matrix td.gng-cell select.gng-select {
+        background: transparent !important; border: none !important;
+        outline: none !important; -webkit-print-color-adjust: exact;
+        color: #000 !important; font-weight: 600;
+        appearance: none; -webkit-appearance: none; -moz-appearance: none;
+      }
+      /* Soften pass/fail color so it doesn't dominate the print */
+      table.matrix td.pass { background: #e8f5ea !important; }
+      table.matrix td.fail { background: #fbe6e6 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <h1>Inspection Reports — Preview</h1>
+    <button id="csv-qc13">Download QC13 CSV</button>
+    <button id="csv-matrix">Download Matrix CSV</button>
+    <button id="print-btn">🖨️ Print</button>
+  </div>
+  <div class="page-wrap" id="page-wrap"></div>
+  <script src="report.js"></script>
+</body>
+</html>
